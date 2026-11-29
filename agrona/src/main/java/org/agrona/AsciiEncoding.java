@@ -456,12 +456,18 @@ public final class AsciiEncoding
     private static long parsePositiveIntAsciiOverflowCheck(
         final CharSequence cs, final int index, final int length, final int startIndex, final int end)
     {
-        if ((end - startIndex) > INT_MAX_DIGITS)
+        final int digitsStart = skipLeadingZeros(cs, startIndex, end);
+        if ((end - digitsStart) > INT_MAX_DIGITS)
         {
             throwParseIntOverflowError(cs, index, length);
         }
 
-        int i = startIndex;
+        if ((end - digitsStart) < INT_MAX_DIGITS)
+        {
+            return parsePositiveIntAscii(cs, index, length, digitsStart, end);
+        }
+
+        int i = digitsStart;
         long tally = 0;
         final long octet = readEightBytesLittleEndian(cs, i);
         if (isEightDigitAsciiEncodedNumber(octet))
@@ -536,12 +542,18 @@ public final class AsciiEncoding
         final int startIndex,
         final int end)
     {
-        if ((end - startIndex) > LONG_MAX_DIGITS)
+        final int digitsStart = skipLeadingZeros(cs, startIndex, end);
+        if ((end - digitsStart) > LONG_MAX_DIGITS)
         {
             throwParseLongOverflowError(cs, index, length);
         }
 
-        int i = startIndex, k = 0;
+        if ((end - digitsStart) < LONG_MAX_DIGITS)
+        {
+            return parsePositiveLongAscii(cs, index, length, digitsStart, end);
+        }
+
+        int i = digitsStart, k = 0;
         boolean checkOverflow = true;
         long tally = 0, octet;
         while ((end - i) >= 8 && isEightDigitAsciiEncodedNumber(octet = readEightBytesLittleEndian(cs, i)))
@@ -581,6 +593,17 @@ public final class AsciiEncoding
         }
 
         return (tally * 1000L) + lastDigits;
+    }
+
+    private static int skipLeadingZeros(final CharSequence cs, final int startIndex, final int end)
+    {
+        int i = startIndex;
+        while (i < end - 1 && '0' == cs.charAt(i))
+        {
+            i++;
+        }
+
+        return i;
     }
 
     private static void throwParseLongError(final CharSequence cs, final int index, final int length)

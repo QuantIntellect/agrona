@@ -1865,14 +1865,20 @@ public abstract class AbstractMutableDirectBuffer implements MutableDirectBuffer
     private long parsePositiveIntAsciiOverflowCheck(
         final int index, final int length, final int startIndex, final int end)
     {
-        if ((end - startIndex) > INT_MAX_DIGITS)
+        final int digitsStart = skipLeadingZeros(startIndex, end);
+        if ((end - digitsStart) > INT_MAX_DIGITS)
         {
             throwParseIntOverflowError(index, length);
         }
 
+        if ((end - digitsStart) < INT_MAX_DIGITS)
+        {
+            return parsePositiveIntAscii(index, length, digitsStart, end);
+        }
+
         final long offset = addressOffset;
         final byte[] array = byteArray;
-        int i = startIndex;
+        int i = digitsStart;
         long tally = 0;
         long octet = UnsafeApi.getLong(array, offset + i);
         if (isEightDigitAsciiEncodedNumber(octet))
@@ -1898,6 +1904,19 @@ public abstract class AbstractMutableDirectBuffer implements MutableDirectBuffer
         }
 
         return tally;
+    }
+
+    private int skipLeadingZeros(final int startIndex, final int end)
+    {
+        final long offset = addressOffset;
+        final byte[] array = byteArray;
+        int i = startIndex;
+        while (i < end - 1 && '0' == UnsafeApi.getByte(array, offset + i))
+        {
+            i++;
+        }
+
+        return i;
     }
 
     private void throwParseIntError(final int index, final int length)
@@ -1961,14 +1980,20 @@ public abstract class AbstractMutableDirectBuffer implements MutableDirectBuffer
         final int startIndex,
         final int end)
     {
-        if ((end - startIndex) > LONG_MAX_DIGITS)
+        final int digitsStart = skipLeadingZeros(startIndex, end);
+        if ((end - digitsStart) > LONG_MAX_DIGITS)
         {
             throwParseLongOverflowError(index, length);
         }
 
+        if ((end - digitsStart) < LONG_MAX_DIGITS)
+        {
+            return parsePositiveLongAscii(index, length, digitsStart, end);
+        }
+
         final long offset = addressOffset;
         final byte[] array = byteArray;
-        int i = startIndex, k = 0;
+        int i = digitsStart, k = 0;
         boolean checkOverflow = true;
         long tally = 0, octet;
         while ((end - i) >= 8 && isEightDigitAsciiEncodedNumber(octet = UnsafeApi.getLong(array, offset + i)))
