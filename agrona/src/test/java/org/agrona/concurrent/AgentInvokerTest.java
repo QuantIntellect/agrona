@@ -77,6 +77,20 @@ class AgentInvokerTest
     }
 
     @Test
+    void shouldNotStartOrDoWorkOnClosedInvoker() throws Exception
+    {
+        invoker.close();
+        invoker.start();
+        invoker.invoke();
+
+        verify(mockAgent, never()).onStart();
+        verify(mockAgent, never()).doWork();
+        verify(mockAgent, times(1)).onClose();
+        assertFalse(invoker.isRunning());
+        assertTrue(invoker.isClosed());
+    }
+
+    @Test
     void shouldReportExceptionThrownByAgent() throws Exception
     {
         final RuntimeException expectedException = new RuntimeException();

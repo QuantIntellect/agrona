@@ -101,13 +101,13 @@ public class AgentInvoker implements AutoCloseable
     /**
      * Mark the invoker as started and call the {@link Agent#onStart()} method.
      * <p>
-     * Startup logic will only be performed once.
+     * Startup logic will only be performed once, and not at all if the invoker has already been closed.
      */
     public void start()
     {
         try
         {
-            if (!isStarted)
+            if (!isStarted && !isClosed)
             {
                 isStarted = true;
                 agent.onStart();
